@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THANAPHAT SHOP PRO</title>
+
+<style>
+body{
+margin:0;
+font-family:sans-serif;
+background:linear-gradient(135deg,#0f0c29,#302b63,#000);
+color:white;
+text-align:center;
+}
+.page{display:none;padding:15px;}
+.active{display:block;}
+h1{text-shadow:0 0 20px #ff00ff;}
+.btn{
+background:linear-gradient(45deg,#ff00cc,#3333ff);
+border:none;
+padding:12px 18px;
+margin:8px;
+border-radius:25px;
+color:white;
+cursor:pointer;
+box-shadow:0 0 15px #ff00ff;
+}
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+gap:12px;
+}
+.card{
+background:#111;
+padding:12px;
+border-radius:20px;
+box-shadow:0 0 15px #ff00ff;
+transition:.2s;
+}
+.card:hover{transform:scale(1.05);}
+.price{color:#00e5ff;font-weight:bold;}
+#cart{
+position:fixed;
+top:10px;
+right:10px;
+background:rgba(0,0,0,0.9);
+padding:10px;
+border-radius:10px;
+font-size:12px;
+box-shadow:0 0 15px #ff00ff;
+}
+#cartList{max-height:120px;overflow:auto;}
+input{
+padding:10px;
+border-radius:10px;
+border:none;
+margin:10px;
+width:80%;
+}
+#toast{
+position:fixed;
+bottom:80px;
+left:50%;
+transform:translateX(-50%);
+background:#00c853;
+padding:10px 20px;
+border-radius:20px;
+display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div id="cart">
+🛒 <span id="count">0</span> |
+💰 <span id="total">0</span>฿
+<div id="cartList"></div>
+</div>
+
+<div id="toast"></div>
+
+<div id="home" class="page active">
+<h1>🔥 THANAPHAT SHOP 🔥</h1>
+<p>เติมไว 1-5 นาที | ปลอดภัย 100%</p>
+<button class="btn" onclick="go('ff')">Free Fire</button>
+<button class="btn" onclick="go('rov')">ROV</button>
+<button class="btn" onclick="go('pay')">ชำระเงิน</button>
+</div>
+
+<div id="ff" class="page">
+<h1>💎 Free Fire</h1>
+<button class="btn" onclick="go('home')">⬅ กลับ</button>
+<input id="uid" placeholder="กรอก UID">
+<div class="grid" id="fflist"></div>
+<button class="btn" onclick="buy()">สั่งซื้อ</button>
+</div>
+
+<div id="rov" class="page">
+<h1>⚔️ ROV</h1>
+<button class="btn" onclick="go('home')">⬅ กลับ</button>
+<input id="uid2" placeholder="กรอก UID">
+<div class="grid" id="rovlist"></div>
+<button class="btn" onclick="buy()">สั่งซื้อ</button>
+</div>
+
+<div id="pay" class="page">
+<h1>💳 ชำระเงิน</h1>
+<img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=0863019930">
+<p>TrueMoney: 086-301-9930</p>
+<a href="https://m.me/thanaphatla52">
+<button class="btn">แจ้งโอนเงิน</button>
+</a>
+</div>
+
+<script>
+let cart=[];
+
+const ff=[
+{n:"33💎",p:11},{n:"68💎",p:22},{n:"172💎",p:50},{n:"310💎",p:93},
+{n:"517💎",p:180},{n:"690💎",p:200},{n:"862💎",p:250},{n:"1,052💎",p:300},
+{n:"1,224💎",p:350},{n:"1,801💎",p:500},{n:"1,973💎",p:550},{n:"2,111💎",p:590},
+{n:"2,318💎",p:650},{n:"3,698💎",p:1000},{n:"5,499💎",p:1500},{n:"6,551💎",p:1800},
+{n:"7,396💎",p:2000},{n:"9,197💎",p:2500},{n:"11,094💎",p:3000}
+];
+
+const rov=[
+{n:"60 Voucher",p:55},{n:"110 Voucher",p:100},{n:"185 Voucher",p:185},
+{n:"220 Voucher",p:219},{n:"295 Voucher",p:240},{n:"370 Voucher",p:365},
+{n:"430 Voucher",p:350},{n:"555 Voucher",p:450},{n:"680 Voucher",p:510}
+];
+
+function render(){
+document.getElementById("fflist").innerHTML=ff.map(i=>card(i)).join("");
+document.getElementById("rovlist").innerHTML=rov.map(i=>card(i)).join("");
+}
+
+function card(i){
+return `<div class="card">
+<b>${i.n}</b><br>
+<span class="price">${i.p}฿</span><br>
+<button onclick="add('${i.n}',${i.p})">เพิ่ม</button>
+</div>`;
+}
+
+function add(n,p){
+cart.push({n,p});
+showToast("เพิ่มสินค้าแล้ว");
+update();
+}
+
+function update(){
+let total=0,html="";
+cart.forEach(i=>{
+total+=i.p;
+html+=`${i.n}<br>`;
+});
+document.getElementById("total").innerText=total;
+document.getElementById("count").innerText=cart.length;
+document.getElementById("cartList").innerHTML=html;
+}
+
+function go(p){
+document.querySelectorAll(".page").forEach(e=>e.classList.remove("active"));
+document.getElementById(p).classList.add("active");
+}
+
+function buy(){
+let uid=document.getElementById("uid")?.value||document.getElementById("uid2")?.value;
+if(!uid){showToast("กรอก UID");return;}
+if(cart.length==0){showToast("ไม่มีสินค้า");return;}
+
+let total=0;
+cart.forEach(i=>total+=i.p);
+
+let list=cart.map(i=>"- "+i.n+" "+i.p+"฿").join("\n");
+
+let msg=`📦 ออเดอร์
+UID: ${uid}
+
+${list}
+
+💰 ${total} บาท`;
+
+window.open("https://m.me/thanaphatla52?text="+encodeURIComponent(msg));
+
+cart=[];
+update();
+}
+
+function showToast(msg){
+let t=document.getElementById("toast");
+t.innerText=msg;
+t.style.display="block";
+setTimeout(()=>t.style.display="none",2000);
+}
+
+render();
+</script>
+
+</body>
+</html>
